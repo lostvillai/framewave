@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frame Perfect Wave</title>
+<style>
+:root{--bg:#eef0f6;--fg:#10131c;--card:#fff;--a:#5b3df5;--b:#0a9d5c;--bd:#c9cde0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#07080d;--fg:#e8eaf5;--card:#12141f;--a:#8f7bff;--b:#39ff8f;--bd:#2a2e45}}
+:root[data-theme="dark"]{--bg:#07080d;--fg:#e8eaf5;--card:#12141f;--a:#8f7bff;--b:#39ff8f;--bd:#2a2e45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;padding:12px}
+.wrap{max-width:1100px;margin:0 auto}
+h1{margin:4px 0 10px;font-size:1.4rem;color:var(--a)}
+canvas{width:100%;display:block;border-radius:12px;border:2px solid var(--bd);touch-action:none;background:#0a0a14}
+.stats{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0;font-weight:700}
+.stats span b{color:var(--b)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.card h3{margin:0 0 8px;font-size:.95rem;color:var(--a)}
+label{display:block;margin:6px 0;font-size:.9rem}
+input[type=range],select{width:100%}
+select{padding:6px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);font-size:.95rem}
+.hint{opacity:.75;font-size:.85rem;margin-top:8px}
+.hide{display:none}
+input[type=text],input[type=password]{width:100%;padding:8px;margin-top:4px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);font-size:.95rem}
+button{padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--a);color:#fff;font-weight:700;font-size:.9rem;cursor:pointer}
+button.alt{background:transparent;color:var(--fg)}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#am{min-height:1.2em}
+</style></head><body><div class="wrap">
+<h1>Frame Perfect Wave</h1>
+<canvas id="c" width="1000" height="440"></canvas>
+<div class="stats"><span>Frames <b id="sf">0</b></span><span>Best <b id="sb">0</b></span><span>Attempt <b id="sa">1</b></span><span>Taps <b id="st">0</b></span><span>Speed <b id="ss">0</b></span><span>Deaths <b id="sx">0</b></span></div>
+<div class="grid">
+<div class="card"><h3>Mode</h3>
+<select id="mode"><option value="c">Corridor (smooth tunnel)</option><option value="b">Blocks (grid obstacles)</option><option value="z">Sawtooth (steady rhythm)</option><option value="s">Spam (rapid turns)</option><option value="p">Pulse (breathing gap)</option><option value="ch">Challenges (3 set courses)</option></select>
+<select id="chs" class="hide" style="margin-top:8px"><option value="0">1: Spam Sprint</option><option value="1">2: Mini Needle</option><option value="2">3: Staircase Drop</option></select>
+<div class="hint">Sawtooth = evenly timed turns, Spam = rapid turns, Pulse = gap squeezes and relaxes. Auto-retries on crash. Best is tracked per mode and FPS.</div></div>
+<div class="card"><h3>Input</h3>
+<label><input type="checkbox" id="cbf" checked> CBF (click between frames)</label>
+<label><input type="checkbox" id="mini"> Mini wave (steeper, smaller, tighter gap)</label>
+<label>Mini gap size: <b id="vMgs">50</b>%<input type="range" id="mgs" min="25" max="100" value="50"></label>
+<label><input type="checkbox" id="prac"> Practice (no death, counts crashes)</label>
+<label><input type="checkbox" id="ncl"> Noclip (fly through walls, counts deaths)</label>
+<div class="hint">Hold: Up, Space, W, mouse or touch. Alternate keys freely. R = restart, N = toggle noclip, P = pause. Slide blocks work in noclip too: flat floors/ceilings still carry you, only slopes and gaps pass through (and count as deaths).</div></div>
+<div class="card"><h3>Timing</h3>
+<label>FPS (tick rate)
+<select id="fps"><option>30</option><option selected>60</option><option>120</option><option>144</option><option>240</option><option>360</option></select></label>
+<label>Start speed: <b id="vSpd">6</b><input type="range" id="spd" min="3" max="14" value="6"></label>
+<label><input type="checkbox" id="ramp" checked> Speed ramps up over time</label>
+<label>Ramp interval: <b id="vRr">240</b> frames @60<input type="range" id="rr" min="60" max="600" step="30" value="240"></label></div>
+<div class="card"><h3>Course</h3>
+<label>Slide-in start length: <b id="vFlat">600</b>px<input type="range" id="flat" min="200" max="2000" step="100" value="600"></label>
+<label><input type="checkbox" id="sld" checked> Slide on flat blocks (floor and ceiling)</label>
+<label class="bo hide">Block size: <b id="vTsz">40</b><input type="range" id="tsz" min="24" max="64" step="8" value="40"></label>
+<label class="bo hide">Block density: <b id="vDen">5</b><input type="range" id="dens" min="0" max="10" value="5"></label>
+<label><span id="gapL">Gap size</span>: <b id="vGap">24</b><input type="range" id="gap" min="12" max="70" value="24"></label>
+<label>Turn frequency: <b id="vTurn">6</b><input type="range" id="turn" min="1" max="10" value="6"></label>
+<label><input type="checkbox" id="shr" checked> Gap shrinks over time</label>
+<label>Course seed (0 = random each try): <input type="number" id="seed" min="0" value="0" style="width:100%;padding:6px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg)"></label>
+<div class="hint">Set a seed to get the exact same course every attempt, so you can learn it.</div></div>
+<div class="card"><h3>Display</h3>
+<label><input type="checkbox" id="trl" checked> Trail</label>
+<label><input type="checkbox" id="hit"> Show hitbox</label>
+<label><input type="checkbox" id="cen"> Center guide line</label>
+<button id="rs">Restart</button></div>
+<div class="card"><h3>Account</h3>
+<form id="aOut" autocomplete="on">
+<label>Username<input id="au" type="text" name="username" autocomplete="username" maxlength="20" autocapitalize="none" spellcheck="false"></label>
+<label>Password<input id="ap" type="password" name="password" autocomplete="current-password" maxlength="72"></label>
+<div class="row"><button type="submit" id="alog">Log in</button><button type="button" id="areg" class="alt">Register</button></div>
+</form>
+<div id="aIn" class="hide"><div>Signed in as <b id="an"></b></div>
+<div class="row"><button type="button" id="asv">Save now</button><button type="button" id="alo" class="alt">Log out</button></div></div>
+<div class="hint" id="am">Guest: progress saves in this browser only. Log in to sync across devices.</div></div>
+</div></div>
+<script>
+var CH=[{n:'1: Spam Sprint',s:8,h:20,h0:34,r:160,m:0,seg:[64,48,48,40,40,40,40,64,32,32,32,32,32,32,64]},{n:'2: Mini Needle',s:6,h:17,h0:28,r:120,m:1,seg:[48,30,30,30,30,48,28,28,28,28,48,36]},{n:'3: Staircase Drop',s:10,h:22,h0:36,r:150,m:0,seg:[100,70,50,50,70,100,40,40,40,60,40,40,40,100,60]}],W=1000,H=440,PX=260,T=40,cv=document.getElementById('c'),g=cv.getContext('2d');
+var cor=[],tp=[],bt=[],tv=[],wy,wd,run,bl,side,cool,base=0,scrollF=0,flatEnd=0,fr=0,att=1,bests={},taps=0,crashes=0,hold=false,whold=false,paused=false,q=[],simT=0,SP=6,HALF=24,K=1,R=4,a=6,fps=60,DT=1000/60,keys={},ptr=false,ang=Math.PI/4;
+/* ---- persistence: always saved in this browser; also synced to the account when logged in ---- */
+var cleared={},user=null,syncT=0,pendingSet=null,SETS=['mode','chs','cbf','mini','mgs','prac','ncl','fps','spd','ramp','rr','flat','sld','tsz','dens','gap','turn','shr','seed','trl','hit','cen'];
+try{var ls=JSON.parse(localStorage.getItem('fpw_state')||'null');
+ if(ls){bests=ls.bests||{};cleared=ls.cleared||{};pendingSet=ls.settings||null}
+ else bests=JSON.parse(localStorage.getItem('fpw_bests')||'{}')||{}}catch(e){bests={}}
+function snap(){var s={};SETS.forEach(function(i){var e=$(i);s[i]=e.type==='checkbox'?e.checked:String(e.value)});return{v:1,bests:bests,cleared:cleared,settings:s}}
+function applySettings(s){if(!s)return;
+ SETS.forEach(function(i){var e=$(i),v=s[i];if(v===undefined||v===null)return;
+  if(e.type==='checkbox')e.checked=!!v;
+  else if(e.tagName==='SELECT'){for(var k=0;k<e.options.length;k++)if(e.options[k].value===String(v)){e.value=String(v);break}}
+  else e.value=v});
+ Object.keys(lab).forEach(function(i){$(lab[i]).textContent=$(i).value})}
+function markCleared(){Object.keys(cleared).forEach(function(k){var o=$('chs').options[+k];if(o&&o.text.indexOf('✔')<0)o.text+=' ✔'})}
+function persistLocal(){try{localStorage.setItem('fpw_state',JSON.stringify(snap()))}catch(e){}}
+function persist(){persistLocal();if(user){setMsg('Unsaved changes…');clearTimeout(syncT);syncT=setTimeout(push,1500)}}
+function saveBests(){persist()}
+function setMsg(t,bad){var m=$('am');m.textContent=t;m.style.color=bad?'#ff5a6e':''}
+async function api(path,method,body,keep){
+ try{var r=await fetch(path,{method:method||'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',keepalive:!!keep});
+  var j={};try{j=await r.json()}catch(e){}
+  return{ok:r.ok,status:r.status,j:j}}
+ catch(e){return{ok:false,status:0,j:{error:'Could not reach the server'}}}}
+function setUser(n){user=n||null;$('aOut').classList.toggle('hide',!!user);$('aIn').classList.toggle('hide',!user);$('an').textContent=user||'';
+ if(!user)setMsg('Guest: progress saves in this browser only. Log in to sync across devices.')}
+async function push(keep){if(!user)return;clearTimeout(syncT);syncT=0;
+ var r=await api('/api/save','POST',snap(),keep===true);
+ if(r.ok&&r.j.save){bests=r.j.save.bests||bests;cleared=r.j.save.cleared||cleared;markCleared();persistLocal();setMsg('Saved ✓ '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))}
+ else if(r.status===401){setUser(null);setMsg('Session expired, please log in again',true)}
+ else setMsg('Save failed: '+(r.j.error||'offline')+' (kept in this browser)',true)}
+async function pull(){var r=await api('/api/save');
+ if(!r.ok){if(r.status===401)setUser(null);else setMsg('Could not load your cloud save',true);return}
+ var s=r.j.save||{},hasSet=s.settings&&Object.keys(s.settings).length>0;
+ Object.keys(s.bests||{}).forEach(function(k){bests[k]=Math.max(bests[k]||0,s.bests[k])});
+ Object.keys(s.cleared||{}).forEach(function(k){cleared[k]=1});
+ if(hasSet){applySettings(s.settings);applyMode()}
+ markCleared();persistLocal();await push()}
+async function auth(kind){var u=$('au').value.trim(),p=$('ap').value;
+ if(!u||!p){setMsg('Enter a username and password',true);return}
+ setMsg(kind==='register'?'Creating account…':'Logging in…');
+ var r=await api('/api/'+kind,'POST',{username:u,password:p});
+ if(!r.ok){setMsg(r.j.error||'Could not reach the server',true);return}
+ $('ap').value='';setUser(r.j.user);setMsg('Syncing…');await pull()}
+function initAuth(){
+ $('aOut').onsubmit=function(e){e.preventDefault();auth('login')};
+ $('areg').onclick=function(){$('ap').autocomplete='new-password';auth('register')};
+ $('asv').onclick=function(){setMsg('Saving…');push()};
+ $('alo').onclick=async function(){await push();await api('/api/logout','POST',{});setUser(null)};
+ document.addEventListener('change',function(e){if(e.target&&SETS.indexOf(e.target.id)>=0)persist()});
+ window.addEventListener('pagehide',function(){if(user&&syncT)push(true)});
+ api('/api/me').then(function(r){if(r.ok&&r.j.user){setUser(r.j.user);setMsg('Syncing…');pull()}else setUser(null)})}
+/* keys typed into the login form must never steer the game */
+function typing(e){var t=e.target;return !!t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|password|number|email)$/.test(t.type)))}
+function $(i){return document.getElementById(i)}
+function on(i){if(mode()==='ch'){if(i==='ramp'||i==='shr')return false;if(i==='sld')return true;if(i==='mini')return !!CH[+$('chs').value].m}return $(i).checked}
+function val(i){if(mode()==='ch'){var d=CH[+$('chs').value];if(i==='spd')return d.s;if(i==='gap')return d.h;if(i==='flat')return 300;if(i==='mgs')return 100}return +$(i).value}
+function mode(){return $('mode').value}
+var rs_=1;function rnd(){rs_=(rs_+0x6D2B79F5)|0;var t=Math.imul(rs_^rs_>>>15,1|rs_);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+var lab={spd:'vSpd',gap:'vGap',turn:'vTurn',tsz:'vTsz',dens:'vDen',mgs:'vMgs',rr:'vRr',flat:'vFlat'};
+Object.keys(lab).forEach(function(i){$(i).oninput=function(){$(lab[i]).textContent=this.value}});
+['tsz','flat','fps','mini','mode','seed','chs'].forEach(function(i){$(i).onchange=function(){if(i==='mode')applyMode();else reset()}});
+document.addEventListener('change',function(e){if(e.target&&e.target.blur)e.target.blur()});
+function applyMode(){var b=mode()==='b';
+ Array.prototype.forEach.call(document.querySelectorAll('.bo'),function(e){e.classList.toggle('hide',!b)});
+ $('chs').classList.toggle('hide',mode()!=='ch');$('gapL').textContent=b?'Min gap':'Gap size';reset()}
+function calcHalf(t60){var m=on('mini'),b=val('gap')*(m?val('mgs')/100:1);
+ return Math.max(m?4:6,on('shr')?Math.max(m?6:10,b-Math.floor(t60/300)):b)}
+
+/* corridor: one column at a time */
+function genCol(flat){
+ var c=cor.length?cor[cor.length-1]:H/2;
+ if(!flat){run++;
+  var m=mode();
+  if(m==='z'){if(run>=Math.max(20,140-val('turn')*12)){wd=-wd;run=0}}
+  else if(run>(m==='s'?3:8)&&rnd()<(m==='s'?0.12+val('turn')*0.03:val('turn')*0.02)){wd=-wd;run=0}
+  if(m==='ch'){var cd=CH[+$('chs').value],pos=base+cor.length-flatEnd,si=-1,acc=0;for(var q2=0;q2<cd.seg.length;q2++){acc+=cd.seg[q2];if(pos<acc){si=q2;break}}c+=si<0?0:(si%2?-1:1)*K}
+  else{if(c+wd*K<HALF+8||c+wd*K>H-HALF-8){wd=-wd;run=0}
+  c+=wd*K}}
+ var ix=base+cor.length,pk=Math.min(1,Math.max(0,(ix-flatEnd)/400)),h=mode()==='p'?HALF*(1-0.3*pk*(0.5+0.5*Math.sin((ix-flatEnd)/90))):HALF;
+ if(mode()==='ch'){var cq=CH[+$('chs').value];h=cq.h+(cq.h0-cq.h)*Math.min(1,Math.max(0,1-(ix-flatEnd)/cq.r))}
+ cor.push(c);tp.push(c-h);bt.push(c+h)}
+/* blocks: chunks aligned to the grid */
+function genChunk(flat){
+ var c=cor.length?cor[cor.length-1]:H/2,cs=[],mn=1e9,mx=-1e9,lo=HALF+12,hi=H-HALF-12;
+ for(var i=0;i<T;i++){
+  if(!flat){run++;if(run>8&&rnd()<val('turn')*0.02){wd=-wd;run=0}
+   if(c+wd*K<lo||c+wd*K>hi){wd=-wd;run=0}
+   c+=wd*K}
+  cs.push(c);if(c<mn)mn=c;if(c>mx)mx=c}
+ var top=Math.max(0,Math.floor((mn-HALF)/T)*T),b=Math.min(H,Math.ceil((mx+HALF)/T)*T);
+ var M=Math.max(14,Math.round(HALF*.6));
+ if(!flat){
+  if(bl<=0&&cool<=0&&rnd()<val('dens')*0.04){bl=1+Math.floor(rnd()*3);side=rnd()<.5?0:1}
+  if(bl>0){if(side)b=Math.min(b,Math.ceil((mx+M)/T)*T);else top=Math.max(top,Math.floor((mn-M)/T)*T);bl--;if(bl<=0)cool=2}
+  else cool--}
+ for(var j=0;j<T;j++){cor.push(cs[j]);tp.push(top);bt.push(b)}}
+function fill(){
+ if(mode()==='b'){while(cor.length<W+120+T)genChunk(base+cor.length<flatEnd)}
+ else{while(cor.length<W+120)genCol(base+cor.length<flatEnd)}}
+
+function reset(){
+ K=on('mini')?2:1;R=on('mini')?2:4;T=mode()==='b'?val('tsz'):40;fps=val('fps');DT=1000/fps;
+ var sd=Math.floor(val('seed'));rs_=sd>0?sd:(Math.random()*4294967296)>>>0;
+ cor=[];tp=[];bt=[];wd=1;run=0;bl=0;cool=2;base=0;scrollF=0;flatEnd=PX+val('flat');
+ chEnd=mode()==='ch'?flatEnd+CH[+$('chs').value].seg.reduce(function(p,c){return p+c},0)+80:0;
+ HALF=calcHalf(0);SP=val('spd');a=SP*60/fps;fill();
+ wy=H/2;fr=0;taps=0;crashes=0;tv=[{x:0,y:wy}];whold=hold;q=[];simT=performance.now()}
+
+/* advance the wave over a fraction of the tick; slides along flat floors/ceilings */
+function adv(h,p0,p1){var d=p1-p0;if(d<=0)return;
+ var ny=wy+(h?-1:1)*K*a*d;
+ /* sliding also works in noclip: only snaps when the wave is on the open side of a flat surface, so a wave already inside a wall is never teleported out */
+ if(on('sld')){var i=Math.floor(scrollF-a+a*p1+PX-base),t=tp[i]+R,bb=bt[i]-R;
+  if(h&&ny<t&&wy>=t-1e-6&&tp[i]===tp[i+1]){if(wy>t+1e-6){var u=(wy-t)/(wy-ny);tv.push({x:scrollF-a+a*(p0+d*u),y:t})}ny=t}
+  else if(!h&&ny>bb&&wy<=bb+1e-6&&bt[i]===bt[i+1]){if(wy<bb-1e-6){var u2=(bb-wy)/(ny-wy);tv.push({x:scrollF-a+a*(p0+d*u2),y:bb})}ny=bb}}
+ wy=ny}
+/* every direction change drops an exact vertex so the trail is a true zigzag */
+function move(t0){var h=whold,f=0,cb=on('cbf');
+ while(q.length&&q[0].t<t0+DT){var e=q.shift();
+  var p=cb?Math.min(1,Math.max(0,(e.t-t0)/DT)):0;
+  if(cb&&p>f){adv(h,f,p);f=p}
+  if(e.h!==h)tv.push({x:scrollF-a+p*a,y:wy});
+  h=e.h}
+ adv(h,f,1);whold=h}
+
+function step(t0){
+ var t60=fr*60/fps;
+ SP=on('ramp')?Math.min(16,val('spd')+Math.floor(t60/val('rr'))):val('spd');
+ a=SP*60/fps;HALF=calcHalf(t60);
+ scrollF+=a;while(base<Math.floor(scrollF)){cor.shift();tp.shift();bt.shift();base++}fill();
+ var y0=wy;move(t0);fr++;
+ while(tv.length>2&&tv[1].x<scrollF-PX-60)tv.shift();
+ var n=Math.ceil(a),crash=false,t,bb,u,y,w,i,f;
+ for(var j=1;j<=n;j++){u=j/n;y=y0+(wy-y0)*u;w=scrollF-a+a*u+PX-base;i=Math.floor(w);f=w-i;
+  t=tp[i]+(tp[i+1]-tp[i])*f;bb=bt[i]+(bt[i+1]-bt[i])*f;
+  if(y-R<t-1e-6||y+R>bb+1e-6){crash=true;break}}
+ if(!crash&&mode()==='ch'&&!on('ncl')&&!on('prac')&&scrollF+PX>=chEnd){var o=$('chs').options[+$('chs').value];if(o.text.indexOf('✔')<0)o.text+=' ✔';cleared[$('chs').value]=1;persist();winMsg='CLEARED! '+att+(att===1?' try':' tries');winT=performance.now();att=1;reset();return}
+ if(on('ncl')){if(wy<-40)wy=-40;if(wy>H+40)wy=H+40;if(crash){if(!ncIn){crashes++;flash=1;ncIn=true}}else ncIn=false;return}
+ if(crash){
+  if(on('prac')){crashes++;flash=1;w=scrollF+PX-base;i=Math.floor(w);f=w-i;
+   t=tp[i]+(tp[i+1]-tp[i])*f;bb=bt[i]+(bt[i+1]-bt[i])*f;
+   wy=Math.min(bb-R,Math.max(t+R,wy));tv.push({x:scrollF,y:wy})}
+  else{flash=1;var k=mode()+fps;if(fr>(bests[k]||0)){bests[k]=fr;saveBests()}att++;reset()}}}
+
+function edge(arr,xl){g.beginPath();for(var k=0;k<=W+2;k++){var sx=k-off;if(sx>xl)break;k?g.lineTo(sx,arr[k]):g.moveTo(sx,arr[k])}g.stroke()}
+function solid(xl){var k,sx,e=Math.min(W,xl);
+ g.beginPath();g.moveTo(0,0);for(k=0;k<=W+2;k++){sx=k-off;if(sx>xl)break;g.lineTo(sx,tp[k])}g.lineTo(e,0);g.closePath();
+ g.moveTo(0,H);for(k=0;k<=W+2;k++){sx=k-off;if(sx>xl)break;g.lineTo(sx,bt[k])}g.lineTo(e,H);g.closePath()}
+function blocks(xl){var x,y;solid(xl);g.fillStyle='#2b2f7a';g.fill();
+ g.save();g.clip();g.strokeStyle='rgba(255,255,255,.2)';g.lineWidth=2;g.beginPath();
+ var x0=(T-scrollF%T)%T;for(x=x0;x<W;x+=T){g.moveTo(x,0);g.lineTo(x,H)}for(y=0;y<H;y+=T){g.moveTo(0,y);g.lineTo(W,y)}
+ g.stroke();g.restore();
+ g.strokeStyle='#a99bff';g.lineWidth=3;edge(tp,xl);edge(bt,xl)}
+var off=0,flash=0,ncIn=false,chEnd=0,winMsg='',winT=0;
+function draw(){
+ var x,b=mode()==='b';off=scrollF-base;
+ var gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#14102e');gr.addColorStop(1,'#0a1a2a');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ if(on('cen')){g.strokeStyle='rgba(255,255,255,.2)';g.lineWidth=1;g.beginPath();for(x=0;x<=W;x++){x?g.lineTo(x-off,cor[x]):g.moveTo(x-off,cor[x])}g.stroke()}
+ var fx=b?W:Math.min(W,flatEnd-scrollF);
+ if(!b){solid(W);g.fillStyle='#ff3b6b';g.fill()}
+ if(b||fx>0)blocks(b?W:fx);
+ if(on('trl')&&tv.length){
+  g.strokeStyle='#39ff8f';g.lineWidth=on('mini')?2:3.5;g.lineJoin='miter';g.miterLimit=4;g.lineCap='butt';g.beginPath();
+  for(var i=0;i<tv.length;i++){var sx=PX-(scrollF-tv[i].x);i?g.lineTo(sx,tv[i].y):g.moveTo(sx,tv[i].y)}
+  g.lineTo(PX,wy);g.stroke()}
+ if(mode()==='ch'){var fxl=chEnd-scrollF;if(fxl>0&&fxl<W){g.fillStyle='#39ff8f';g.fillRect(fxl-2,0,4,H);g.font='bold 18px system-ui';g.fillText('FINISH',fxl+8,60)}}
+ var tg=Math.atan(K)*(hold?-1:1);ang+=(tg-ang)*.7;
+ g.save();g.translate(PX,wy);g.rotate(ang);var s=on('mini')?.45:.8;g.scale(s,s);
+ g.fillStyle=on('ncl')?(ncIn?'rgba(255,90,110,.95)':'rgba(255,255,255,.7)'):'#fff';g.beginPath();g.moveTo(14,0);g.lineTo(-10,-9);g.lineTo(-10,9);g.fill();g.restore();
+ if(on('ncl')){g.fillStyle=ncIn?'#ff5a6e':'#ffe14a';g.font='bold 16px system-ui';g.textAlign='right';g.fillText('NOCLIP'+(on('sld')?' + SLIDE':''),W-14,28);g.textAlign='left'}
+ if(paused){g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.font='bold 44px system-ui';g.textAlign='center';g.fillText('PAUSED',W/2,H/2);g.font='18px system-ui';g.fillText('press P to resume',W/2,H/2+34);g.textAlign='left'}
+ if(on('hit')){g.strokeStyle='#ffe14a';g.lineWidth=2;g.strokeRect(PX-R,wy-R,R*2,R*2);
+  var ii=Math.floor(scrollF+PX-base);g.beginPath();g.moveTo(PX,tp[ii]);g.lineTo(PX,bt[ii]);g.stroke()}
+ if(performance.now()-winT<3000){g.fillStyle='#39ff8f';g.font='bold 44px system-ui';g.textAlign='center';g.fillText(winMsg,W/2,H/2);g.textAlign='left'}
+ if(flash>0){g.fillStyle='rgba(255,40,70,'+(flash*0.45)+')';g.fillRect(0,0,W,H);flash=Math.max(0,flash-0.04)}
+ g.fillStyle='#fff';g.font='bold 24px system-ui';g.textAlign='left';g.fillText(fr+' f @'+fps+(mode()==='ch'?'  '+CH[+$('chs').value].n+'  '+Math.min(99,Math.floor(100*Math.max(0,scrollF+PX-flatEnd)/(chEnd-flatEnd)))+'%':''),14,32);
+ $('sf').textContent=fr;$('sb').textContent=bests[mode()+fps]||0;$('sa').textContent=att;$('st').textContent=taps;$('ss').textContent=SP;$('sx').textContent=crashes}
+
+/* input: Space, Up arrow, W, mouse, touch. Captured so focused sliders/buttons never eat the keys */
+function kn(e){var k=e.key;if(k===' '||e.code==='Space')return'Space';if(k==='ArrowUp'||e.code==='ArrowUp')return'ArrowUp';if(k==='w'||k==='W'||e.code==='KeyW')return'KeyW';return null}
+function setHold(){var n=!!(ptr||keys.ArrowUp||keys.Space||keys.KeyW);
+ if(n!==hold){hold=n;taps++;q.push({t:performance.now(),h:n})}}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();ptr=true;setHold()});
+window.addEventListener('pointerup',function(){ptr=false;setHold()});
+window.addEventListener('pointercancel',function(){ptr=false;setHold()});
+window.addEventListener('keydown',function(e){var k=typing(e)?null:kn(e);if(k){e.preventDefault();keys[k]=true;setHold()}},true);
+window.addEventListener('keyup',function(e){var k=kn(e);if(k&&keys[k]){e.preventDefault();keys[k]=false;setHold()}},true);
+window.addEventListener('blur',function(){keys={};ptr=false;setHold()});
+window.addEventListener('keydown',function(e){if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;if(typing(e))return;var k=e.key;if(k==='r'||k==='R'){att=1;paused=false;reset()}else if(k==='p'||k==='P'){paused=!paused;if(!paused)simT=performance.now()}else if(k==='n'||k==='N'){$('ncl').checked=!$('ncl').checked;ncIn=false;persist()}});
+$('rs').onclick=function(){this.blur();att=1;reset()};
+applySettings(pendingSet);markCleared();
+applyMode();
+initAuth();
+document.addEventListener('visibilitychange',function(){if(document.hidden)paused=true});
+function loop(){var now=performance.now();
+ if(paused){simT=now;draw();requestAnimationFrame(loop);return}
+ if(now-simT>200)simT=now-200;
+ while(now-simT>=DT){var s=simT;step(s);simT+=DT}
+ draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>

@@ -1,0 +1,7 @@
+{
+  "name": "frame-perfect-wave",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frame Perfect Wave with accounts and cloud saves (static game + Vercel serverless API)",
+  "engines": { "node": ">=20" }
+}
