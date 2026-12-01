@@ -5,3 +5,4 @@
   "description": "Frame Perfect Wave with accounts and cloud saves (static game + Vercel serverless API)",
   "engines": { "node": ">=20" }
 }
+
