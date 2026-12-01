@@ -31,3 +31,4 @@ Best frames per mode/FPS, cleared challenges, and all settings. It always saves 
 - Rate limits on login and registration; same-origin + JSON-only checks on writes.
 - Usernames are 3-20 chars (letters, numbers, underscore), case-insensitive. Passwords 8-72 chars.
 - No password reset or email: a forgotten password means a new account. Add email + reset if you need that.
+
